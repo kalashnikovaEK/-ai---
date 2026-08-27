@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>영업 현황 대시보드</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --navy: #1B2A4A;
+      --navy-light: #2C4066;
+      --bg-gray: #F4F6F8;
+      --card-white: #FFFFFF;
+      --text-main: #1A1A2E;
+      --text-sub: #6B7280;
+      --text-muted: #9CA3AF;
+      --green: #059669;
+      --green-light: #D1FAE5;
+      --red: #DC2626;
+      --red-light: #FEE2E2;
+      --orange: #D97706;
+      --orange-light: #FEF3C7;
+      --gray-badge: #9CA3AF;
+      --gray-badge-bg: #F3F4F6;
+      --border: #E5E7EB;
+      --shadow: 0 2px 8px rgba(27, 42, 74, 0.06);
+      --shadow-hover: 0 6px 20px rgba(27, 42, 74, 0.1);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      background: var(--bg-gray);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* 헤더 */
+    .header {
+      background: var(--card-white);
+      border-bottom: 1px solid var(--border);
+      padding: 24px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .header-left h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.5px;
+    }
+
+    .header-left .subtitle {
+      font-size: 14px;
+      color: var(--text-sub);
+      margin-top: 4px;
+      font-weight: 400;
+    }
+
+    .header-right {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* 메인 컨테이너 */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px 32px;
+    }
+
+    /* 핵심 지표 카드 */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .metric-card {
+      background: var(--card-white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      border: 1px solid var(--border);
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .metric-icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    .metric-change {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .metric-change.positive { color: var(--green); }
+    .metric-change.negative { color: var(--red); }
+
+    .metric-change .arrow { font-size: 12px; }
+
+    /* 진행 막대 (목표 달성률 카드용) */
+    .progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--navy);
+      border-radius: 3px;
+      transition: width 0.6s ease;
+    }
+
+    /* 차트 영역 */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--card-white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 24px;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 20px;
+    }
+
+    /* 월별 매출 추이 차트 */
+    .chart-container {
+      height: 320px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 12px 12px;
+      position: relative;
+    }
+
+    .chart-target-line {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      height: 1px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--navy),
+        var(--navy) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .chart-target-label {
+      position: absolute;
+      right: 16px;
+      top: -4px;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+      background: var(--card-white);
+      padding: 0 6px;
+      z-index: 2;
+    }
+
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      max-width: 100px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .bar-wrapper {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      height: 240px;
+    }
+
+    .bar {
+      width: 48px;
+      border-radius: 6px 6px 0 0;
+      transition: height 0.6s ease, background 0.3s ease;
+      position: relative;
+      min-height: 4px;
+    }
+
+    .bar.current-month {
+      background: var(--navy);
+    }
+
+    .bar.other-month {
+      background: #B8C5D6;
+    }
+
+    .bar:hover {
+      opacity: 0.85;
+    }
+
+    .bar-value {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      margin-bottom: 6px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .bar-group:hover .bar-value {
+      opacity: 1;
+    }
+
+    .bar-label {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    /* 담당자별 실적 */
+    .rep-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rep-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-gray);
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .rep-item:hover {
+      background: #EBEEF2;
+      transform: translateX(4px);
+    }
+
+    .rep-rank {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: var(--border);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .rep-rank.first {
+      background: #FEF3C7;
+      color: #D97706;
+    }
+
+    .rep-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rep-name .crown { font-size: 14px; }
+
+    .rep-sales {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+      min-width: 110px;
+      text-align: right;
+    }
+
+    .rep-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-green {
+      background: var(--green-light);
+      color: var(--green);
+    }
+
+    .badge-orange {
+      background: var(--orange-light);
+      color: var(--orange);
+    }
+
+    .badge-gray {
+      background: var(--gray-badge-bg);
+      color: var(--gray-badge);
+    }
+
+    /* 반응형 */
+    @media (max-width: 1100px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .header {
+        padding: 20px;
+      }
+      .container {
+        padding: 16px 20px;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .metric-value {
+        font-size: 28px;
+      }
+      .panel {
+        padding: 20px;
+      }
+      .chart-container {
+        height: 280px;
+      }
+      .bar {
+        width: 36px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .rep-item {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .rep-sales {
+        min-width: auto;
+        text-align: left;
+        order: 3;
+        width: 100%;
+        margin-top: 4px;
+      }
+      .rep-badge {
+        order: 2;
+      }
+    }
+
+    /* 애니메이션 */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .metric-card, .panel {
+      animation: fadeInUp 0.5s ease forwards;
+    }
+
+    .metric-card:nth-child(1) { animation-delay: 0.05s; }
+    .metric-card:nth-child(2) { animation-delay: 0.1s; }
+    .metric-card:nth-child(3) { animation-delay: 0.15s; }
+    .metric-card:nth-child(4) { animation-delay: 0.2s; }
+    .panel:nth-child(1) { animation-delay: 0.25s; }
+    .panel:nth-child(2) { animation-delay: 0.3s; }
+
+    /* 주간 매출 추이 (꺾은선 차트) */
+    .line-chart-container {
+      height: 280px;
+      position: relative;
+      padding: 20px 12px 40px;
+    }
+
+    .line-chart-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .line-chart-grid line {
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+
+    .line-chart-grid line.horizontal {
+      stroke-dasharray: 4 4;
+    }
+
+    .line-chart-axis line {
+      stroke: var(--text-muted);
+      stroke-width: 1;
+    }
+
+    .line-chart-path {
+      fill: none;
+      stroke: var(--navy);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 4px 8px rgba(27, 42, 74, 0.15));
+    }
+
+    .line-chart-area {
+      fill: url(#line-gradient);
+      opacity: 0.15;
+    }
+
+    .line-chart-point {
+      fill: var(--navy);
+      stroke: var(--card-white);
+      stroke-width: 2;
+      r: 6;
+      transition: r 0.2s, filter 0.2s;
+    }
+
+    .line-chart-point:hover {
+      r: 8;
+      filter: drop-shadow(0 0 8px var(--navy));
+    }
+
+    .line-chart-tooltip {
+      position: absolute;
+      background: var(--navy);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 10;
+      white-space: nowrap;
+      box-shadow: var(--shadow-hover);
+    }
+
+    .line-chart-tooltip::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 6px 6px 0;
+      border-style: solid;
+      border-color: var(--navy) transparent;
+    }
+
+    .line-chart-labels {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 12px 0;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .line-chart-legend {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+    }
+
+    /* 반응형 - 라인 차트 */
+    @media (max-width: 600px) {
+      .line-chart-container {
+        height: 240px;
+        padding: 16px 8px 36px;
+      }
+      .line-chart-labels {
+        font-size: 11px;
+      }
+    }
+
+    /* 제품군별 매출 비중 (가로 막대) */
+    .product-chart-panel {
+      padding: 24px;
+    }
+
+    .product-chart-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 20px;
+    }
+
+    .product-bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .product-bar-row {
+      display: grid;
+      grid-template-columns: 100px 1fr 110px 60px;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .product-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .product-bar-track {
+      height: 28px;
+      background: var(--bg-gray);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .product-bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.8s ease-out;
+      display: flex;
+      align-items: center;
+      padding-left: 12px;
+      min-width: 0;
+    }
+
+    .product-bar-fill.primary {
+      background: var(--navy);
+    }
+
+    .product-bar-fill.secondary {
+      background: #7A94B8;
+    }
+
+    .product-bar-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: white;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.3s ease 0.5s;
+    }
+
+    .product-bar-row:hover .product-bar-label {
+      opacity: 1;
+    }
+
+    .product-sales {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      min-width: 90px;
+    }
+
+    .product-pct {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+      text-align: right;
+      min-width: 50px;
+    }
+
+    /* 반응형 - 제품군 차트 */
+    @media (max-width: 768px) {
+      .product-bar-row {
+        grid-template-columns: 80px 1fr 90px 50px;
+        gap: 12px;
+      }
+      .product-name { font-size: 13px; }
+      .product-sales { font-size: 13px; min-width: 80px; }
+      .product-pct { font-size: 13px; min-width: 45px; }
+      .product-bar-track { height: 24px; }
+    }
+
+    @media (max-width: 480px) {
+      .product-bar-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .product-name { font-size: 13px; }
+      .product-bar-track { height: 32px; }
+      .product-sales { text-align: left; min-width: auto; }
+      .product-pct { text-align: left; min-width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 헤더 -->
+  <header class="header">
+    <div class="header-left">
+      <h1>영업 현황</h1>
+      <div class="subtitle">2026년 8월 · 전사 기준</div>
+    </div>
+    <div class="header-right">최종 업데이트 오늘 09:00</div>
+  </header>
+
+  <!-- 메인 컨텐츠 -->
+  <main class="container">
+    <!-- 핵심 지표 카드 4개 -->
+    <section class="metrics-grid" aria-label="핵심 지표">
+      <!-- 카드 1: 이번 달 매출 -->
+      <article class="metric-card">
+        <div class="metric-icon" aria-hidden="true">💰</div>
+        <div class="metric-value">4억 2,300만 원</div>
+        <div class="metric-label">이번 달 매출</div>
+        <div class="metric-change positive">
+          <span class="arrow">▲</span>
+          <span>전월 대비 +12.4%</span>
+        </div>
+      </article>
+
+      <!-- 카드 2: 월 목표 달성률 -->
+      <article class="metric-card">
+        <div class="metric-icon" aria-hidden="true">🎯</div>
+        <div class="metric-value">84.6%</div>
+        <div class="metric-label">월 목표 달성률</div>
+        <div class="metric-label" style="margin-top: 4px;">목표 5억 원</div>
+        <div class="progress-bar" role="progressbar" aria-valuenow="84.6" aria-valuemin="0" aria-valuemax="100" aria-label="목표 달성률 84.6%">
+          <div class="progress-fill" style="width: 84.6%;"></div>
+        </div>
+      </article>
+
+      <!-- 카드 3: 신규 계약 건수 -->
+      <article class="metric-card">
+        <div class="metric-icon" aria-hidden="true">🧾</div>
+        <div class="metric-value">1,842건</div>
+        <div class="metric-label">신규 계약 건수</div>
+        <div class="metric-change positive">
+          <span class="arrow">▲</span>
+          <span>전월 대비 +156건</span>
+        </div>
+      </article>
+
+      <!-- 카드 4: 평균 객단가 -->
+      <article class="metric-card">
+        <div class="metric-icon" aria-hidden="true">👤</div>
+        <div class="metric-value">23만 원</div>
+        <div class="metric-label">평균 객단가</div>
+        <div class="metric-change negative">
+          <span class="arrow">▼</span>
+          <span>전월 대비 -3.1%</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- 차트 영역 -->
+    <section class="charts-grid" aria-label="차트 영역">
+      <!-- 월별 매출 추이 -->
+      <article class="panel">
+        <h2 class="panel-title">최근 6개월 매출 추이</h2>
+        <div class="chart-container" role="img" aria-label="막대 차트: 3월 3.1억, 4월 3.4억, 5월 3.2억, 6월 3.8억, 7월 3.7억, 8월 4.2억. 목표선 5억 원">
+          <!-- 목표선 (5억) - CSS로 계산된 위치 -->
+          <div class="chart-target-line" style="bottom: 60%;"></div>
+          <div class="chart-target-label" style="bottom: 60%;">목표 5억</div>
+
+          <!-- 3월 -->
+          <div class="bar-group">
+            <div class="bar-wrapper">
+              <div class="bar other-month" style="height: 37.2%;" data-value="3.1억" role="img" aria-label="3월 매출 3.1억 원">
+                <span class="bar-value">3.1억</span>
+              </div>
+            </div>
+            <div class="bar-label">3월</div>
+          </div>
+
+          <!-- 4월 -->
+          <div class="bar-group">
+            <div class="bar-wrapper">
+              <div class="bar other-month" style="height: 40.8%;" data-value="3.4억" role="img" aria-label="4월 매출 3.4억 원">
+                <span class="bar-value">3.4억</span>
+              </div>
+            </div>
+            <div class="bar-label">4월</div>
+          </div>
+
+          <!-- 5월 -->
+          <div class="bar-group">
+            <div class="bar-wrapper">
+              <div class="bar other-month" style="height: 38.4%;" data-value="3.2억" role="img" aria-label="5월 매출 3.2억 원">
+                <span class="bar-value">3.2억</span>
+              </div>
+            </div>
+            <div class="bar-label">5월</div>
+          </div>
+
+          <!-- 6월 -->
+          <div class="bar-group">
+            <div class="bar-wrapper">
+              <div class="bar other-month" style="height: 45.6%;" data-value="3.8억" role="img" aria-label="6월 매출 3.8억 원">
+                <span class="bar-value">3.8억</span>
+              </div>
+            </div>
+            <div class="bar-label">6월</div>
+          </div>
+
+          <!-- 7월 -->
+          <div class="bar-group">
+            <div class="bar-wrapper">
+              <div class="bar other-month" style="height: 44.4%;" data-value="3.7억" role="img" aria-label="7월 매출 3.7억 원">
+                <span class="bar-value">3.7억</span>
+              </div>
+            </div>
+            <div class="bar-label">7월</div>
+          </div>
+
+          <!-- 8월 (이번 달 - 강조) -->
+          <div class="bar-group">
+            <div class="bar-wrapper">
+              <div class="bar current-month" style="height: 50.4%;" data-value="4.2억" role="img" aria-label="8월 매출 4.2억 원 (이번 달)">
+                <span class="bar-value">4.2억</span>
+              </div>
+            </div>
+            <div class="bar-label">8월</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 담당자별 실적 -->
+      <article class="panel">
+        <h2 class="panel-title">담당자별 실적</h2>
+        <div class="rep-list">
+          <!-- 1위 -->
+          <div class="rep-item">
+            <div class="rep-rank first">1</div>
+            <div class="rep-name">김민재 <span class="crown" aria-hidden="true">🏆</span></div>
+            <div class="rep-sales">1억 1,200만 원</div>
+            <span class="rep-badge badge-green">112%</span>
+          </div>
+          <!-- 2위 -->
+          <div class="rep-item">
+            <div class="rep-rank">2</div>
+            <div class="rep-name">이서연</div>
+            <div class="rep-sales">9,800만 원</div>
+            <span class="rep-badge badge-orange">98%</span>
+          </div>
+          <!-- 3위 -->
+          <div class="rep-item">
+            <div class="rep-rank">3</div>
+            <div class="rep-name">박준호</div>
+            <div class="rep-sales">8,400만 원</div>
+            <span class="rep-badge badge-orange">84%</span>
+          </div>
+          <!-- 4위 -->
+          <div class="rep-item">
+            <div class="rep-rank">4</div>
+            <div class="rep-name">정하은</div>
+            <div class="rep-sales">6,900만 원</div>
+            <span class="rep-badge badge-gray">69%</span>
+          </div>
+          <!-- 5위 -->
+          <div class="rep-item">
+            <div class="rep-rank">5</div>
+            <div class="rep-name">최도윤</div>
+            <div class="rep-sales">5,000만 원</div>
+            <span class="rep-badge badge-gray">50%</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 주간 매출 추이 (하단 추가) -->
+    <section class="charts-grid" aria-label="주간 매출 추이" style="grid-template-columns: 1fr; margin-top: 24px;">
+      <article class="panel" style="animation-delay: 0.35s;">
+        <h2 class="panel-title">이번 달 주간 매출 추이</h2>
+        <div class="line-chart-container" role="img" aria-label="꺾은선 차트: 1주차 8,200만, 2주차 1억 1,500만, 3주차 1억 3,800만, 4주차 8,800만 원">
+          <!-- SVG 차트는 자바스크립트로 동적 생성 -->
+          <div id="lineChart"></div>
+          <div class="line-chart-labels" id="lineChartLabels"></div>
+          <div class="line-chart-legend">
+            <div class="legend-item">
+              <span class="legend-color" style="background: var(--navy);"></span>
+              <span>매출액 (단위: 만 원)</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color" style="background: var(--green);"></span>
+              <span>목표 주간 1.25억</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 제품군별 매출 비중 (하단 추가) -->
+    <section class="charts-grid" aria-label="제품군별 매출 비중" style="grid-template-columns: 1fr; margin-top: 24px;">
+      <article class="panel product-chart-panel" style="animation-delay: 0.4s;">
+        <h2 class="product-chart-title">제품군별 매출 비중</h2>
+        <div class="product-bar-list">
+          <!-- 소프트웨어 (최대, 43%) -->
+          <div class="product-bar-row">
+            <span class="product-name">소프트웨어</span>
+            <div class="product-bar-track">
+              <div class="product-bar-fill primary" style="width: 43%;">
+                <span class="product-bar-label">43%</span>
+              </div>
+            </div>
+            <span class="product-sales">1억 8,000만 원</span>
+            <span class="product-pct">43%</span>
+          </div>
+          <!-- 하드웨어 (29%) -->
+          <div class="product-bar-row">
+            <span class="product-name">하드웨어</span>
+            <div class="product-bar-track">
+              <div class="product-bar-fill secondary" style="width: 29%;">
+                <span class="product-bar-label">29%</span>
+              </div>
+            </div>
+            <span class="product-sales">1억 2,300만 원</span>
+            <span class="product-pct">29%</span>
+          </div>
+          <!-- 유지보수 (19%) -->
+          <div class="product-bar-row">
+            <span class="product-name">유지보수</span>
+            <div class="product-bar-track">
+              <div class="product-bar-fill secondary" style="width: 19%;">
+                <span class="product-bar-label">19%</span>
+              </div>
+            </div>
+            <span class="product-sales">8,000만 원</span>
+            <span class="product-pct">19%</span>
+          </div>
+          <!-- 기타 (9%) -->
+          <div class="product-bar-row">
+            <span class="product-name">기타</span>
+            <div class="product-bar-track">
+              <div class="product-bar-fill secondary" style="width: 9%;">
+                <span class="product-bar-label">9%</span>
+              </div>
+            </div>
+            <span class="product-sales">4,000만 원</span>
+            <span class="product-pct">9%</span>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    // 막대 차트 진입 애니메이션
+    document.addEventListener('DOMContentLoaded', function() {
+      const bars = document.querySelectorAll('.bar');
+      bars.forEach((bar, index) => {
+        bar.style.height = '0%';
+        setTimeout(() => {
+          const targetHeight = bar.getAttribute('style').match(/height:\s*([\d.]+)%/);
+          if (targetHeight) {
+            bar.style.height = targetHeight[1] + '%';
+          }
+        }, 100 + index * 80);
+      });
+
+      // 꺾은선 차트 그리기
+      drawLineChart();
+    });
+
+    function drawLineChart() {
+      const container = document.getElementById('lineChart');
+      const labelsContainer = document.getElementById('lineChartLabels');
+      if (!container || !labelsContainer) return;
+
+      // 데이터: [주차, 매출(만원)]
+      const data = [
+        { week: '1주차', sales: 8200 },
+        { week: '2주차', sales: 11500 },
+        { week: '3주차', sales: 13800 },
+        { week: '4주차', sales: 8800 }
+      ];
+      const targetWeekly = 12500; // 목표 주간 1.25억
+
+      const padding = { top: 20, right: 20, bottom: 40, left: 60 };
+      const width = container.clientWidth - padding.left - padding.right;
+      const height = 280 - padding.top - padding.bottom;
+
+      // 최댓값/최솟값 계산 (여유분 15%)
+      const maxSales = Math.max(...data.map(d => d.sales), targetWeekly) * 1.15;
+      const minSales = Math.min(...data.map(d => d.sales)) * 0.85;
+
+      const xStep = width / (data.length - 1);
+      const yScale = (val) => height - ((val - minSales) / (maxSales - minSales)) * height;
+
+      // SVG 생성
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'line-chart-svg');
+      svg.setAttribute('viewBox', `0 0 ${width + padding.left + padding.right} ${height + padding.top + padding.bottom}`);
+      svg.style.width = '100%';
+      svg.style.height = '100%';
+
+      // 그라데이션 정의
+      const defs = document.createElementNS(svgNS, 'defs');
+      const gradient = document.createElementNS(svgNS, 'linearGradient');
+      gradient.setAttribute('id', 'line-gradient');
+      gradient.setAttribute('x1', '0%');
+      gradient.setAttribute('y1', '0%');
+      gradient.setAttribute('x2', '0%');
+      gradient.setAttribute('y2', '100%');
+      const stop1 = document.createElementNS(svgNS, 'stop');
+      stop1.setAttribute('offset', '0%');
+      stop1.setAttribute('stop-color', '#1B2A4A');
+      const stop2 = document.createElementNS(svgNS, 'stop');
+      stop2.setAttribute('offset', '100%');
+      stop2.setAttribute('stop-color', '#1B2A4A');
+      stop2.setAttribute('stop-opacity', '0');
+      gradient.appendChild(stop1);
+      gradient.appendChild(stop2);
+      defs.appendChild(gradient);
+      svg.appendChild(defs);
+
+      // 그룹 (패딩 적용)
+      const g = document.createElementNS(svgNS, 'g');
+      g.setAttribute('transform', `translate(${padding.left}, ${padding.top})`);
+      svg.appendChild(g);
+
+      // 그리드 선 (수평)
+      const gridGroup = document.createElementNS(svgNS, 'g');
+      gridGroup.setAttribute('class', 'line-chart-grid');
+      for (let i = 0; i <= 4; i++) {
+        const y = (height / 4) * i;
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('class', 'horizontal');
+        line.setAttribute('x1', 0);
+        line.setAttribute('y1', y);
+        line.setAttribute('x2', width);
+        line.setAttribute('y2', y);
+        gridGroup.appendChild(line);
+      }
+      g.appendChild(gridGroup);
+
+      // 목표선
+      const targetY = yScale(targetWeekly);
+      const targetLine = document.createElementNS(svgNS, 'line');
+      targetLine.setAttribute('x1', 0);
+      targetLine.setAttribute('y1', targetY);
+      targetLine.setAttribute('x2', width);
+      targetLine.setAttribute('y2', targetY);
+      targetLine.setAttribute('stroke', '#059669');
+      targetLine.setAttribute('stroke-width', '2');
+      targetLine.setAttribute('stroke-dasharray', '6 4');
+      targetLine.setAttribute('opacity', '0.6');
+      g.appendChild(targetLine);
+
+      // 목표선 라벨
+      const targetLabel = document.createElementNS(svgNS, 'text');
+      targetLabel.setAttribute('x', width - 4);
+      targetLabel.setAttribute('y', targetY - 6);
+      targetLabel.setAttribute('text-anchor', 'end');
+      targetLabel.setAttribute('font-size', '11');
+      targetLabel.setAttribute('fill', '#059669');
+      targetLabel.setAttribute('font-weight', '600');
+      targetLabel.textContent = '목표 1.25억';
+      g.appendChild(targetLabel);
+
+      // 영역 채우기 (area)
+      let areaPath = `M 0 ${height}`;
+      data.forEach((d, i) => {
+        const x = i * xStep;
+        const y = yScale(d.sales);
+        if (i === 0) areaPath = `M ${x} ${height} L ${x} ${y}`;
+        else areaPath += ` L ${x} ${y}`;
+      });
+      areaPath += ` L ${width} ${height} Z`;
+      const area = document.createElementNS(svgNS, 'path');
+      area.setAttribute('class', 'line-chart-area');
+      area.setAttribute('d', areaPath);
+      g.appendChild(area);
+
+      // 꺾은선 경로
+      let linePath = '';
+      data.forEach((d, i) => {
+        const x = i * xStep;
+        const y = yScale(d.sales);
+        if (i === 0) linePath = `M ${x} ${y}`;
+        else linePath += ` L ${x} ${y}`;
+      });
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('class', 'line-chart-path');
+      path.setAttribute('d', linePath);
+      g.appendChild(path);
+
+      // 데이터 포인트 (원)
+      data.forEach((d, i) => {
+        const x = i * xStep;
+        const y = yScale(d.sales);
+        const circle = document.createElementNS(svgNS, 'circle');
+        circle.setAttribute('class', 'line-chart-point');
+        circle.setAttribute('cx', x);
+        circle.setAttribute('cy', y);
+        circle.setAttribute('data-week', d.week);
+        circle.setAttribute('data-sales', d.sales);
+        g.appendChild(circle);
+      });
+
+      // Y축 라벨 (좌측)
+      const yAxisGroup = document.createElementNS(svgNS, 'g');
+      yAxisGroup.setAttribute('class', 'line-chart-axis');
+      for (let i = 0; i <= 4; i++) {
+        const val = maxSales - (maxSales - minSales) * (i / 4);
+        const y = (height / 4) * i;
+        const text = document.createElementNS(svgNS, 'text');
+        text.setAttribute('x', -10);
+        text.setAttribute('y', y + 4);
+        text.setAttribute('text-anchor', 'end');
+        text.setAttribute('font-size', '11');
+        text.setAttribute('fill', '#9CA3AF');
+        text.textContent = (val / 10000).toFixed(1) + '억';
+        yAxisGroup.appendChild(text);
+      }
+      g.appendChild(yAxisGroup);
+
+      container.appendChild(svg);
+
+      // X축 라벨 (하단)
+      data.forEach((d, i) => {
+        const span = document.createElement('span');
+        span.textContent = d.week;
+        labelsContainer.appendChild(span);
+      });
+
+      // 툴팁 인터랙션
+      const tooltip = document.createElement('div');
+      tooltip.className = 'line-chart-tooltip';
+      document.body.appendChild(tooltip);
+
+      const points = svg.querySelectorAll('.line-chart-point');
+      points.forEach(point => {
+        point.addEventListener('mousemove', (e) => {
+          const week = point.getAttribute('data-week');
+          const sales = point.getAttribute('data-sales');
+          const formatted = Number(sales).toLocaleString() + '만 원';
+          tooltip.textContent = `${week} · ${formatted}`;
+          tooltip.style.opacity = '1';
+          tooltip.style.left = (e.clientX + 12) + 'px';
+          tooltip.style.top = (e.clientY - 40) + 'px';
+        });
+        point.addEventListener('mouseleave', () => {
+          tooltip.style.opacity = '0';
+        });
+      });
+
+      // 진입 애니메이션 (path 길이 애니메이션)
+      const pathLength = path.getTotalLength();
+      path.style.strokeDasharray = pathLength;
+      path.style.strokeDashoffset = pathLength;
+      path.getBoundingClientRect(); // 강제 리플로우
+      path.style.transition = 'stroke-dashoffset 1s ease-out 0.3s';
+      path.style.strokeDashoffset = '0';
+
+      // 영역도 같이 애니메이션
+      area.style.opacity = '0';
+      area.style.transition = 'opacity 0.8s ease-out 0.5s';
+      setTimeout(() => { area.style.opacity = '0.15'; }, 500);
+    }
+  </script>
+</body>
+</html>
